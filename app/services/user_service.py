@@ -24,3 +24,13 @@ class UserService:
 
     def list_users(self) -> list[User]:
         return list(self.user_repo.list())
+
+    def update_status(self, user_id: int, is_active: bool) -> User:
+        user = self.get_user(user_id)
+        user.is_active = is_active
+        return self.user_repo.update(user)
+
+    def reset_password(self, user_id: int, new_password: str) -> None:
+        user = self.get_user(user_id)
+        user.password_hash = hash_password(new_password)
+        self.user_repo.update(user)

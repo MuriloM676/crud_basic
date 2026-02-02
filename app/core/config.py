@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     TEST_DATABASE_URL: str = "sqlite+pysqlite:///:memory:"
     RATE_LIMIT: str = "200/hour"
     LOG_LEVEL: str = "INFO"
+    JWT_ACCESS_TOKEN_EXPIRES_MINUTES: int = 30
+    JWT_REFRESH_TOKEN_EXPIRES_DAYS: int = 7
+    CORS_ORIGINS: str = "http://localhost:5173"
 
 
 @lru_cache

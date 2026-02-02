@@ -18,6 +18,18 @@ export async function login(email: string, password: string): Promise<Tokens> {
   return data.data as Tokens;
 }
 
+export async function refreshToken(refreshToken: string): Promise<Tokens> {
+  const resp = await fetch(`${API_BASE_URL}/api/v1/auth/refresh`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${refreshToken}` }
+  });
+  const data = await resp.json();
+  if (!resp.ok) {
+    throw new Error(data?.message || "Erro ao renovar sessão");
+  }
+  return data.data as Tokens;
+}
+
 export type Item = {
   id: number;
   name: string;

@@ -20,3 +20,8 @@ class UserRepository:
         db.session.add(user)
         db.session.commit()
         return user
+
+    def update(self, user: User) -> User:
+        db.session.add(user)
+        db.session.commit()
+        return user

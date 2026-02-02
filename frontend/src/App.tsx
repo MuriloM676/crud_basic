@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { createItem, listItems, login, type Item, type Tokens } from "./api";
+import { createItem, listItems, login, refreshToken, type Item, type Tokens } from "./api";
 
 const STORAGE_KEY = "crud_basic_tokens";
 
@@ -23,7 +23,21 @@ export default function App() {
     setLoading(true);
     listItems(tokens!.access_token)
       .then(setItems)
-      .catch((err) => setError(err.message))
+      .catch(async (err) => {
+        if (err.message.includes("token")) {
+          try {
+            const newTokens = await refreshToken(tokens!.refresh_token);
+            setTokens(newTokens);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(newTokens));
+            const data = await listItems(newTokens.access_token);
+            setItems(data);
+            return;
+          } catch (refreshErr: any) {
+            setError(refreshErr.message);
+          }
+        }
+        setError(err.message);
+      })
       .finally(() => setLoading(false));
   }, [isAuthenticated, tokens]);
 

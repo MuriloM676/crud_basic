@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from app.core.exceptions import UnauthorizedError
-from app.core.security import verify_password
+from app.core.security import get_permissions_for_roles, verify_password
 from app.infra.auth import generate_tokens
 from app.repositories.user_repository import UserRepository
 
@@ -16,4 +16,5 @@ class AuthService:
             raise UnauthorizedError("Invalid credentials")
         if not verify_password(password, user.password_hash):
             raise UnauthorizedError("Invalid credentials")
-        return generate_tokens(identity=str(user.id), roles=[user.role])
+        permissions = get_permissions_for_roles([user.role])
+        return generate_tokens(identity=str(user.id), roles=[user.role], permissions=permissions)

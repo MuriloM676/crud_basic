@@ -16,7 +16,10 @@ def openapi():
             "/api/v1/auth/refresh": {"post": {"summary": "Refresh token"}},
             "/api/v1/auth/logout": {"post": {"summary": "Logout"}},
             "/api/v1/users": {"post": {"summary": "Create user"}},
+            "/api/v1/users/me": {"get": {"summary": "Get my profile"}},
+            "/api/v1/users/me/change-password": {"post": {"summary": "Change my password"}},
             "/api/v1/items": {"get": {"summary": "List items"}},
+            "/api/v1/items/{id}": {"patch": {"summary": "Update item"}},
         },
     }
     return jsonify(spec)

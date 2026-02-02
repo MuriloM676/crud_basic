@@ -5,8 +5,9 @@ from pydantic import ValidationError
 
 from app.api.controllers.base import error_response, success_response
 from app.api.schemas.admin_schema import ResetPasswordSchema, UserStatusSchema
-from app.api.schemas.user_schema import UserCreateSchema, UserResponseSchema
+from app.api.schemas.user_schema import ChangePasswordSchema, UserCreateSchema, UserResponseSchema
 from app.core.exceptions import ValidationError as AppValidationError
+from app.core.security import verify_password
 from app.repositories.user_repository import UserRepository
 from app.services.user_service import UserService
 
@@ -58,4 +59,25 @@ def reset_user_password(user_id: int):
         raise AppValidationError(details=exc.errors())
 
     user_service.reset_password(user_id=user_id, new_password=payload.password)
+    return success_response(message="password updated")
+
+
+def get_me(user_id: int):
+    user = user_service.get_user(user_id)
+    data = UserResponseSchema(
+        id=user.id, email=user.email, role=user.role, is_active=user.is_active
+    ).model_dump()
+    return success_response(data=data)
+
+
+def change_my_password(user_id: int):
+    try:
+        payload = ChangePasswordSchema(**request.get_json())
+    except ValidationError as exc:
+        raise AppValidationError(details=exc.errors())
+
+    user = user_service.get_user(user_id)
+    if not verify_password(payload.current_password, user.password_hash):
+        raise AppValidationError(message="Invalid current password")
+    user_service.reset_password(user_id=user_id, new_password=payload.new_password)
     return success_response(message="password updated")

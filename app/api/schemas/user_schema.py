@@ -19,3 +19,8 @@ class UserResponseSchema(BaseModel):
 class LoginSchema(BaseModel):
     email: EmailStr
     password: str
+
+
+class ChangePasswordSchema(BaseModel):
+    current_password: str
+    new_password: str = Field(min_length=8)

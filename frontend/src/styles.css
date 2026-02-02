@@ -96,11 +96,29 @@ input, textarea {
   gap: 12px;
 }
 
+.list-actions {
+  margin-top: 8px;
+  display: flex;
+  gap: 8px;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+}
+
 .list-title {
   font-weight: 700;
 }
 
 .list-desc {
   color: #4b5563;
+  font-size: 14px;
+}
+
+.profile {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 16px;
   font-size: 14px;
 }

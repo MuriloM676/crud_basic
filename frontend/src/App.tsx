@@ -1,5 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
-import { createItem, listItems, login, refreshToken, type Item, type Tokens } from "./api";
+import {
+  changePassword,
+  createItem,
+  getProfile,
+  listItems,
+  login,
+  refreshToken,
+  updateItem,
+  type Item,
+  type Tokens,
+  type UserProfile
+} from "./api";
 
 const STORAGE_KEY = "crud_basic_tokens";
 
@@ -13,8 +24,14 @@ export default function App() {
     return raw ? (JSON.parse(raw) as Tokens) : null;
   });
   const [items, setItems] = useState<Item[]>([]);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
   const [itemName, setItemName] = useState("");
   const [itemDesc, setItemDesc] = useState("");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editDesc, setEditDesc] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
 
   const isAuthenticated = useMemo(() => Boolean(tokens?.access_token), [tokens]);
 
@@ -39,6 +56,13 @@ export default function App() {
         setError(err.message);
       })
       .finally(() => setLoading(false));
+  }, [isAuthenticated, tokens]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    getProfile(tokens!.access_token)
+      .then(setProfile)
+      .catch((err) => setError(err.message));
   }, [isAuthenticated, tokens]);
 
   async function handleLogin(e: React.FormEvent) {
@@ -73,10 +97,48 @@ export default function App() {
     }
   }
 
+  async function handleEditItem(e: React.FormEvent) {
+    e.preventDefault();
+    if (!tokens || editingId === null) return;
+    setError(null);
+    setLoading(true);
+    try {
+      const updated = await updateItem(tokens.access_token, editingId, {
+        name: editName || undefined,
+        description: editDesc || undefined
+      });
+      setItems((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+      setEditingId(null);
+      setEditName("");
+      setEditDesc("");
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   function handleLogout() {
     setTokens(null);
     localStorage.removeItem(STORAGE_KEY);
     setItems([]);
+    setProfile(null);
+  }
+
+  async function handleChangePassword(e: React.FormEvent) {
+    e.preventDefault();
+    if (!tokens) return;
+    setError(null);
+    setLoading(true);
+    try {
+      await changePassword(tokens.access_token, currentPassword, newPassword);
+      setCurrentPassword("");
+      setNewPassword("");
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -127,6 +189,31 @@ export default function App() {
               </form>
             </div>
             <div className="card">
+              <h2>Meu Perfil</h2>
+              {profile ? (
+                <div className="profile">
+                  <div><strong>Email:</strong> {profile.email}</div>
+                  <div><strong>Role:</strong> {profile.role}</div>
+                  <div><strong>Ativo:</strong> {profile.is_active ? "Sim" : "Não"}</div>
+                </div>
+              ) : (
+                <p>Carregando perfil...</p>
+              )}
+              <form onSubmit={handleChangePassword} className="form">
+                <label>
+                  Senha atual
+                  <input type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
+                </label>
+                <label>
+                  Nova senha
+                  <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={8} />
+                </label>
+                <button className="btn" type="submit" disabled={loading}>
+                  {loading ? "Atualizando..." : "Atualizar senha"}
+                </button>
+              </form>
+            </div>
+            <div className="card">
               <h2>Itens</h2>
               {loading && items.length === 0 ? (
                 <p>Carregando...</p>
@@ -138,11 +225,54 @@ export default function App() {
                     <li key={item.id}>
                       <div className="list-title">{item.name}</div>
                       {item.description ? <div className="list-desc">{item.description}</div> : null}
+                      <div className="list-actions">
+                        <button
+                          className="btn ghost"
+                          onClick={() => {
+                            setEditingId(item.id);
+                            setEditName(item.name);
+                            setEditDesc(item.description || "");
+                          }}
+                        >
+                          Editar
+                        </button>
+                      </div>
                     </li>
                   ))}
                 </ul>
               )}
             </div>
+            {editingId !== null ? (
+              <div className="card">
+                <h2>Editar Item</h2>
+                <form onSubmit={handleEditItem} className="form">
+                  <label>
+                    Nome
+                    <input value={editName} onChange={(e) => setEditName(e.target.value)} />
+                  </label>
+                  <label>
+                    Descrição
+                    <textarea value={editDesc} onChange={(e) => setEditDesc(e.target.value)} rows={4} />
+                  </label>
+                  <div className="actions">
+                    <button className="btn" type="submit" disabled={loading}>
+                      {loading ? "Salvando..." : "Salvar"}
+                    </button>
+                    <button
+                      className="btn ghost"
+                      type="button"
+                      onClick={() => {
+                        setEditingId(null);
+                        setEditName("");
+                        setEditDesc("");
+                      }}
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </form>
+              </div>
+            ) : null}
           </section>
         )}
       </main>

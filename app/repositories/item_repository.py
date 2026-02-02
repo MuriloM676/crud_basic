@@ -21,3 +21,8 @@ class ItemRepository:
     def delete(self, item: Item) -> None:
         db.session.delete(item)
         db.session.commit()
+
+    def update(self, item: Item) -> Item:
+        db.session.add(item)
+        db.session.commit()
+        return item

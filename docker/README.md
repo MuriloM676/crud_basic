@@ -1,0 +1,1 @@
+Arquivos auxiliares de infraestrutura (futuros).

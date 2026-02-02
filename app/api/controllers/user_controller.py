@@ -1,0 +1,37 @@
+from __future__ import annotations
+
+from flask import request
+from pydantic import ValidationError
+
+from app.api.controllers.base import error_response, success_response
+from app.api.schemas.user_schema import UserCreateSchema, UserResponseSchema
+from app.core.exceptions import ValidationError as AppValidationError
+from app.repositories.user_repository import UserRepository
+from app.services.user_service import UserService
+
+
+user_service = UserService(UserRepository())
+
+
+def create_user():
+    try:
+        payload = UserCreateSchema(**request.get_json())
+    except ValidationError as exc:
+        raise AppValidationError(details=exc.errors())
+
+    user = user_service.create_user(email=payload.email, password=payload.password, role=payload.role)
+    data = UserResponseSchema(
+        id=user.id, email=user.email, role=user.role, is_active=user.is_active
+    ).model_dump()
+    return success_response(data=data, status=201)
+
+
+def list_users():
+    users = user_service.list_users()
+    data = [
+        UserResponseSchema(
+            id=user.id, email=user.email, role=user.role, is_active=user.is_active
+        ).model_dump()
+        for user in users
+    ]
+    return success_response(data=data)
